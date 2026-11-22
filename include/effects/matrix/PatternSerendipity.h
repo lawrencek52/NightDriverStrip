@@ -84,6 +84,13 @@ class PatternSerendipity : public EffectWithId<PatternSerendipity>
         unsigned long now = millis();
         for (int i = 0; i < timers; i++)
         {
+            // The timers only advance while this effect draws. Coming back into
+            // rotation days after Init, replaying every missed 3 ms step one at a
+            // time held the draw loop until the task watchdog reset the board
+            // (Matrix-128x64 and Matrix-64x64, 2026-10/11), so drop the backlog.
+            if (now - multiTimer[i].lastMillis > 1000)
+                multiTimer[i].lastMillis = now;
+
             while (now - multiTimer[i].lastMillis >= multiTimer[i].takt)
             {
                 multiTimer[i].lastMillis += multiTimer[i].takt;

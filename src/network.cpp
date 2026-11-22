@@ -310,6 +310,11 @@ namespace nd_network
         }
         else if (bPreviousConnection && IsWiFiConnected())
         {
+            // Start the backoff over for the next outage. Without this it only
+            // ever grew, so after a few weeks of reconnects it sat at
+            // WIFI_WAIT_MAX and any attempt that didn't stick first time cost a
+            // full minute dark (Deck2's 52-57 s outages).
+            retryDelay = WIFI_WAIT_INIT;
             return WiFiConnectResult::Connected;
         }
 
@@ -376,6 +381,7 @@ namespace nd_network
 
         if (IsWiFiConnected())
         {
+            retryDelay = WIFI_WAIT_INIT;
             DisableWiFiPowerSave("connected");
             debugW("Connected to AP with BSSID: \"%s\" on channel %d, RSSI %d, received IP: %s", WiFi.BSSIDstr().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI(), WiFi.localIP().toString().c_str());
             debugI("WiFi network: subnet=%s gateway=%s dns=%s rssi=%d",
@@ -545,10 +551,26 @@ namespace nd_network
     uint32_t GetWiFiDisconnects()        { return l_WiFiDisconnects.load(); }
     uint32_t GetWiFiStallReconnects()    { return l_WiFiStallReconnects.load(); }
 
+    // Milliseconds since the gateway last answered (or since GOT_IP restarted the window).
+    //
+    // The ping task can store a fresh reply time at any moment. Written as
+    // `millis() - l_LastGatewayReplyMs.load()`, the compiler may read the clock
+    // first; a reply landing in between leaves the stored time ahead of `now`,
+    // and the unsigned subtraction wraps to ~49 days - which the stall watchdog
+    // took as a 60 s silence and tore down a healthy link (2026-11: ~280 forced
+    // reconnects in a week across the decks, every one with the gateway answering).
+    // Loading the stored time first and clamping a negative age to 0 closes it.
+    static uint32_t GatewayReplyAgeMs()
+    {
+        const uint32_t last = l_LastGatewayReplyMs.load();
+        const int32_t  age  = (int32_t)(millis() - last);
+        return age > 0 ? (uint32_t)age : 0;
+    }
+
     int32_t GetGatewayReplyAgeMs()
     {
         if (!l_GatewayEverReplied.load()) return -1;
-        return (int32_t)(millis() - l_LastGatewayReplyMs.load());
+        return (int32_t)GatewayReplyAgeMs();
     }
 
     // CheckWiFiStall
@@ -630,7 +652,7 @@ namespace nd_network
         if (!l_GatewayEverReplied.load() || l_ProvisioningActive.load())
             return;
 
-        if (millis() - l_LastGatewayReplyMs.load() < WIFI_STALL_RECONNECT_MS)
+        if (GatewayReplyAgeMs() < WIFI_STALL_RECONNECT_MS)
         {
             s_stallStartMs = 0;
             return;
