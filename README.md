@@ -137,7 +137,7 @@ upstream project belong in its
 | Board | Build environment | Used as | What's attached |
 | - | - | - | - |
 | Seeed XIAO ESP32-C5 (8 MB flash, 8 MB PSRAM) | `xiao_c5`, `xiao_c5_ota` | deck1, deck2, garage1 | Up to 4 WS2812B-type strips on D7-D10 (GPIO 12, 8, 9, 10); deck strips about 216 LEDs at 60 LED/m, garage 2 x 120 |
-| Seeed XIAO ESP32-S3 Sense on a custom carrier (8 MB flash, 8 MB PSRAM) | `xiao_sense`, `xiao_sense_ota` | deck3, matrix-16x16 | Up to 4 strips on D7-D10 (GPIO 44, 7, 8, 9); deck3 3 x 108 LEDs at 30 LED/m; matrix-16x16 a 256-LED serpentine matrix; PDM microphone; IR receiver on D3 |
+| Seeed XIAO ESP32-S3 Sense on a custom carrier (8 MB flash, 8 MB PSRAM) | `xiao_sense`, `xiao_sense_ota` | deck3 | Up to 4 strips on D7-D10 (GPIO 44, 7, 8, 9); deck3 3 x 108 LEDs at 30 LED/m; PDM microphone; IR receiver on D3 |
 | Waveshare ESP32-S3-RGB-Matrix (32 MB flash, 16 MB PSRAM) | `waveshare_esp32s3_rgb_matrix_64x64`, `_128x64` | Matrix-64x64, Matrix-128x64 | One or two chained 64 x 64 HUB75 panels; onboard microphones and speaker |
 
 Strip builds are compiled for up to 1220 LEDs per channel and a 150 W power
