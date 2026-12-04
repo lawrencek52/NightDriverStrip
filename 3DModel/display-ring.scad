@@ -23,12 +23,13 @@
  * next to the ring are held: a support from the end wall stands in front of each one, with a
  * spigot that locates in the tab's 6 mm hole. An M2x10 self-tapping screw with an M3 washer (it
  * spans the 6 mm hole) goes in from the back through the tab into the support, so no screw
- * head shows from the front. The IR pocket's window is in the panel-back plane, beside the
+ * head shows from the front. The IR pocket's window is level with the LED face, beside the
  * panel edge. Holes in the end wall pass the speaker wires (beside the speaker end they leave
  * from) and the IR leads into the ring.
  *
- * Print both halves as modelled, panel side on the bed: everything stands on z = 0, so
- * nothing needs supports.
+ * part = "right" comes out as modelled: print it panel side on the bed, no supports needed.
+ * part = "left" comes out back rim on the bed, because the IR pocket reaches forward of the
+ * panel back. Only the two speaker pads, the faces the tabs bear on, need slicer supports.
  */
 
 /* [What to render] */
@@ -90,6 +91,7 @@ ir_y    = -80;
 ir_body = [7, 5, 5];  // along the leads (x, leads toward the panel), dome face width (y), depth (z)
 ir_dome = 4;
 ir_fit  = 0.3;
+ir_recess = 0;        // pocket front face behind the LED face
 ir_skin = 1.2;        // front face of the pocket, holed for the dome
 ir_win  = 5;          // window diameter behind the skin; it opens out at 45 degrees to the front
 ir_bend = 6;          // room for the leads to bend backwards
@@ -211,11 +213,18 @@ module speaker_mount()
 
 // The receiver drops in from the back, dome forward against the skin; the leads bend back in
 // the room left on the panel side of the pocket.
-module ir_pod() difference() {
-    translate([px - ir_ox, ir_y - ir_p.y / 2 - iw, 0]) cube([xw - px + ir_ox, ir_p.y + 2 * iw, ring_h]);
-    translate([px - iw - ir_bend - ir_p.x, ir_y - ir_p.y / 2, ir_skin]) cube([ir_bend + ir_p.x, ir_p.y, ring_h]);
-    translate([px - iw - ir_bend - ir_p.x / 2, ir_y, -e])
-        cylinder(d1 = ir_win + 2 * ir_skin, d2 = ir_win, h = ir_skin + 2 * e);
+module ir_pod() {
+    z0 = zl + ir_recess;  // pocket front face
+    y0 = ir_y - ir_p.y / 2 - iw;
+    difference() {
+        union() {
+            translate([px - ir_ox, y0, z0]) cube([ir_ox, ir_p.y + 2 * iw, ring_h - z0]);
+            translate([px - e, y0, 0]) cube([xw - px + e, ir_p.y + 2 * iw, ring_h]);  // behind the panel only
+        }
+        translate([px - iw - ir_bend - ir_p.x, ir_y - ir_p.y / 2, z0 + ir_skin]) cube([ir_bend + ir_p.x, ir_p.y, ring_h - z0]);
+        translate([px - iw - ir_bend - ir_p.x / 2, ir_y, z0 - e])
+            cylinder(d1 = ir_win + 2 * ir_skin, d2 = ir_win, h = ir_skin + 2 * e);
+    }
 }
 
 // Speaker wires and IR leads, through the end wall (and the IR pocket's inner wall)
@@ -235,12 +244,14 @@ module left_half() difference() {
 
 module right_half() rotate([0, 0, 180]) ring_half();
 
+module print_pose() translate([0, 0, ring_h]) rotate([180, 0, 0]) children();
+
 if (part == "assembly") {
     color("dimgray") left_half();
     color("slategray") right_half();
     %translate([-panel_w, -panel_h / 2, zl]) cube([2 * panel_w, panel_h, panel_depth]);
     translate([px - spk_size.y, spk_y - spk_size.x / 2, zs]) speaker();
 }
-else if (part == "left")  left_half();
+else if (part == "left")  print_pose() left_half();
 else if (part == "right") right_half();
 else if (part == "speaker") speaker();
