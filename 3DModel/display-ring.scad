@@ -16,10 +16,12 @@
  * two joiners the seam stays open for cables. Each G-bar is screwed to the end of the other
  * half's wall with two M2x10 self-tapping screws.
  *
- * The left half also carries, outside the ring above its panel, a pod for the speaker and a
- * pod for the IR receiver, both facing forward like the LEDs. The speaker slides into its
- * sleeve from the back until it stops against a lip at each end; then two M2x10 screws through
- * the sleeve's end walls act as pins behind it.
+ * Beside the left end of the display, facing forward like the LEDs, the left half holds the
+ * speaker between two tabs and the IR receiver in a small pocket. The speaker drops in from the
+ * back until it stops against a lip on each tab; then an M2x10 screw through each tab stands in
+ * behind it as a pin. The tabs reach only part way across the speaker, which keeps the left
+ * half small enough for a 250 x 210 bed. Holes in the end wall pass the speaker wires and the
+ * IR leads into the ring.
  *
  * part = "left" / "right" come out in print orientation: back rim on the bed. Every feature
  * runs down to the rim, so nothing needs supports.
@@ -46,36 +48,38 @@ seam_gap = 0.3;      // between a G-bar and the end of the other half's wall
 /* [Screws] */
 M3_clear      = 3.2;
 M3_head_d     = 6.0;   // Allen head 5.5 plus clearance
-screw_len     = 10;    // M3x10
+screw_len     = 10;    // M3x10 and M2x10
 insert_engage = 4;     // thread into the brass insert (inserts are at most 6 deep)
 tab_d         = 10;
 M2_clear      = 2.4;
 M2_pilot      = 1.6;   // M2 self-tapping into PLA
-m2_z          = [7, 18];  // heights of the two screws in each half-to-half joint
-boss          = 8;        // block on the wall end that takes those screws
+m2_z          = [7, 18];  // heights of the M2 screws in each half-to-half joint
+boss          = 8;        // block on the wall end that takes the other half's screws
 
 /* [Panel joiner] */
 joiner = [32, 16];   // as panel-joiner.scad
 
-/* [Pods] */
-pod_gap = 0.2;   // pods clear the panel edge by this much
-pw      = 2;     // pod wall
+/* [Speaker and IR] */
+pod_gap = 0.2;   // the speaker tabs and IR pocket clear the panel edge by this much
+wire_z  = 16;    // height of the wire holes through the end wall
 
 /* [Speaker] */
-spk_size = [100, 45, 21];  // box length (x), width (y), depth (z)
-spk_x    = -90;            // speaker centre along the top edge
-spk_fit  = 0.2;            // clearance each side
+spk_size = [100, 45, 21];  // box length (y), width (x), depth (z)
+spk_y    = 0;              // speaker centre along the end
+spk_fit  = 0.2;            // clearance at each end
+st_out   = 30;             // how far the tabs reach out from the panel edge
+st_t     = 5;              // tab thickness
 lip      = 2.5;            // lip in front of each end of the speaker face; keep it off the cones
 lip_t    = 1.5;
-pin_boss = 4;              // outside each end wall, for the retaining screw
 
 /* [IR receiver] */
-ir_x    = -170;
-ir_body = [5, 7, 5];  // dome face width (x), height along the leads (y), depth (z)
+ir_y    = -80;
+ir_body = [7, 5, 5];  // along the leads (x, leads toward the panel), dome face width (y), depth (z)
 ir_dome = 4;
 ir_fit  = 0.3;
-ir_skin = 1.2;        // front face of the pod, holed for the dome
+ir_skin = 1.2;        // front face of the pocket, holed for the dome
 ir_bend = 3;          // room for the leads to bend backwards
+iw      = 2;          // IR pocket wall
 
 $fn = 64;
 e   = 0.01;
@@ -88,15 +92,15 @@ jg = wall / 2 + seam_gap;             // where a wall ends at the other half's G
 jy = insert_pitch / 2;                // seam inserts, hence joiner centre, |y|
 floor_t = screw_len - insert_engage;  // plastic under an M3 head
 zl  = -panel_depth;                   // LED face
-py0 = panel_h / 2 + pod_gap;          // inner face of the pods
+px  = -panel_w - pod_gap;             // inner face of the speaker tabs and IR pocket
+xw  = -ox + wall / 2;                 // behind the panel, they reach into the end wall to here
 
-sp_in  = [spk_size.x, spk_size.y] + [2, 2] * spk_fit;
-sp_out = sp_in + [2, 2] * pw;
-sp_c   = [spk_x, py0 + sp_out.y / 2];
-pin_z  = zl + lip_t + spk_size.z + 1.2;  // M2 pins just behind the speaker
-ir_p   = ir_body + [1, 1, 1] * ir_fit;
+sl    = spk_size.x + 2 * spk_fit;     // speaker length between the tabs
+pin_z = zl + lip_t + spk_size.z + 1.2;  // M2 pins just behind the speaker
+ir_p  = ir_body + [1, 1, 1] * ir_fit;
+ir_ox = ir_p.x + ir_bend + 2 * iw;    // IR pocket block depth in x
 
-echo(str("Left half on the bed: ", ox + joiner.x / 2, " x ", oy + py0 + sp_out.y, " mm"));
+echo(str("Left half on the bed: ", -px + st_out + joiner.x / 2, " x ", 2 * oy, " mm"));
 
 module rect(x0, y0, x1, y1) translate([x0, y0]) square([x1 - x0, y1 - y0]);
 
@@ -153,46 +157,43 @@ module ring_half() difference() {
     }
 }
 
-// Ties a pod spanning x0..x1 to the top wall, behind the panel (z >= 0 only)
-module web(x0, x1) translate([x0, oy - wall / 2, 0]) cube([x1 - x0, py0 - oy + wall / 2 + e, ring_h]);
-
-module speaker_pod() difference() {
-    union() {
-        translate([sp_c.x - sp_out.x / 2, py0, zl]) cube([sp_out.x, sp_out.y, ring_h - zl]);
-        web(sp_c.x - sp_out.x / 2, sp_c.x + sp_out.x / 2);
-        for (s = [-1, 1])
-            translate([sp_c.x + s * (sp_out.x / 2 + pin_boss / 2) - pin_boss / 2, sp_c.y - 4, pin_z - 4])
-                cube([pin_boss, 8, ring_h - pin_z + 4]);
-    }
-    // cavity, open at the back; at the front only the lips remain
-    translate([sp_c.x - sp_in.x / 2 + lip, sp_c.y - sp_in.y / 2, zl - e]) cube([sp_in.x - 2 * lip, sp_in.y, lip_t + 2 * e]);
-    translate([sp_c.x - sp_in.x / 2, sp_c.y - sp_in.y / 2, zl + lip_t]) cube([sp_in.x, sp_in.y, ring_h - zl]);
-    // retaining screws; their tips stand in behind the speaker
-    for (s = [-1, 1])
-        translate([sp_c.x + s * (sp_in.x / 2 - e), sp_c.y, pin_z]) rotate([0, s * 90, 0]) cylinder(d = M2_pilot, h = pw + pin_boss + 2 * e);
-}
-
-// The receiver drops in from the back, dome forward against the front skin; the leads bend
-// back in the room left on the panel side of the pocket.
-module ir_pod() {
-    y0 = py0 + pw;  // pocket's panel-side face
+// One speaker tab, at the +y end of the speaker; the other is its mirror image
+module speaker_tab() {
+    y0 = sl / 2;  // tab inner face
     difference() {
         union() {
-            translate([ir_x - ir_p.x / 2 - pw, py0, zl]) cube([ir_p.x + 2 * pw, ir_bend + ir_p.y + 2 * pw, ring_h - zl]);
-            web(ir_x - ir_p.x / 2 - pw, ir_x + ir_p.x / 2 + pw);
+            translate([px - st_out, y0, zl]) cube([st_out, st_t, ring_h - zl]);
+            translate([px - st_out, y0, 0]) cube([xw - px + st_out, st_t, ring_h]);
+            translate([px - st_out, y0 - lip, zl]) cube([st_out, lip + e, lip_t]);
         }
-        translate([ir_x - ir_p.x / 2, y0, zl + ir_skin]) cube([ir_p.x, ir_bend + ir_p.y, ring_h - zl]);
-        translate([ir_x, y0 + ir_bend + ir_p.y / 2, zl - e]) cylinder(d = ir_dome + ir_fit, h = ir_skin + 2 * e);
+        translate([px - st_out / 2, y0 - e, pin_z]) rotate([-90, 0, 0]) cylinder(d = M2_pilot, h = st_t + 2 * e);
     }
 }
 
-// Notches in the rim that take the speaker and IR wires into the ring
-module wire_notches()
-    for (x = [spk_x, ir_x]) translate([x - 3, iy - e, ring_h - 6]) cube([6, py0 + pw - iy + 2 * e, 6 + e]);
+// The receiver drops in from the back, dome forward through the front skin; the leads bend
+// back in the room left on the panel side of the pocket.
+module ir_pod() difference() {
+    union() {
+        translate([px - ir_ox, ir_y - ir_p.y / 2 - iw, zl]) cube([ir_ox, ir_p.y + 2 * iw, ring_h - zl]);
+        translate([px - iw, ir_y - ir_p.y / 2 - iw, 0]) cube([xw - px + iw, ir_p.y + 2 * iw, ring_h]);
+    }
+    translate([px - iw - ir_bend - ir_p.x, ir_y - ir_p.y / 2, zl + ir_skin]) cube([ir_bend + ir_p.x, ir_p.y, ring_h - zl]);
+    translate([px - iw - ir_bend - ir_p.x / 2, ir_y, zl - e]) cylinder(d = ir_dome + ir_fit, h = ir_skin + 2 * e);
+}
+
+// Speaker wires and IR leads, through the end wall (and the IR pocket's inner wall)
+module wire_holes() {
+    translate([-ox - e, spk_y, wire_z]) rotate([0, 90, 0]) cylinder(d = 6, h = wall + 2 * e);
+    translate([px - iw - e, ir_y, wire_z]) rotate([0, 90, 0]) cylinder(d = 4, h = -ix - px + iw + 2 * e);
+}
 
 module left_half() difference() {
-    union() { ring_half(); speaker_pod(); ir_pod(); }
-    wire_notches();
+    union() {
+        ring_half();
+        for (m = [1, -1]) translate([0, spk_y]) scale([1, m, 1]) speaker_tab();
+        ir_pod();
+    }
+    wire_holes();
 }
 
 module right_half() rotate([0, 0, 180]) ring_half();
@@ -203,7 +204,7 @@ if (part == "assembly") {
     color("dimgray") left_half();
     color("slategray") right_half();
     %translate([-panel_w, -panel_h / 2, zl]) cube([2 * panel_w, panel_h, panel_depth]);
-    %translate([sp_c.x - spk_size.x / 2, sp_c.y - spk_size.y / 2, zl + lip_t]) cube(spk_size);
+    %translate([px - spk_size.y, spk_y - spk_size.x / 2, zl + lip_t]) cube([spk_size.y, spk_size.x, spk_size.z]);
 }
 else if (part == "left")  print_pose() left_half();
 else if (part == "right") print_pose() right_half();
