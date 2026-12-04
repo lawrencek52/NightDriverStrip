@@ -16,23 +16,25 @@
  * two joiners the seam stays open for cables. Each G-bar is screwed to the end of the other
  * half's wall with two M2x10 self-tapping screws.
  *
- * The display hangs above a doorway, back against the wall. An ear above the top wall of each
- * half (mount_ear / mount_screw from Sliding-Door/3D/mounting.scad) takes a countersunk wood
+ * The display hangs above a doorway, back against the wall. An ear on each end wall, at the
+ * top (mount_ear / mount_screw from Sliding-Door/3D/mounting.scad), takes a countersunk wood
  * screw into the wall. The head trim of the door stands off the wall below the display, so
  * the bottom of the ring is notched across its full width to clear it. Screws under the notch
  * have shallower counterbores (M3x8, not M3x10) so their heads stay clear of the trim, and the
  * bottom half-to-half joint takes one M2 screw instead of two.
  *
- * Beside the left end of the display, facing forward like the LEDs, the left half holds the
- * speaker and, in a small pocket, the IR receiver, both above the trim notch. The speaker has
+ * Beside the ends of the display, facing forward like the LEDs and above the trim notch, the
+ * left half holds the speaker and the right half holds the IR receiver in a small pocket,
+ * level with the speaker's centre. The speaker has
  * a full-depth indent in each corner with a mounting tab across it, 5 mm in front of the
  * speaker's back face. The speaker sits 10 mm behind the LED face, which puts its tabs behind
  * the panel back. Only the two tabs next to the ring are held: a support from the end wall
  * stands in front of each one, with a spigot that locates in the tab's 6 mm hole. An M2x10
  * self-tapping screw with an M3 washer (it spans the 6 mm hole) goes in from the back through
- * the tab into the support, so no screw head shows from the front. The IR pocket sits at the
- * top corner, its window level with the panel back, beside the panel edge. Holes in the end wall pass the speaker wires (beside the
- * speaker's top end, so fit it with the wires leaving upward) and the IR leads into the ring.
+ * the tab into the support, so no screw head shows from the front. The IR pocket's window is
+ * level with the panel back, beside the panel edge. Holes in the end walls pass the speaker
+ * wires (beside the speaker's top end, so fit it with the wires leaving upward) and the IR
+ * leads into the ring.
  *
  * Both halves come out as modelled: print them panel side on the bed, no supports needed (the
  * ear gussets are 65 degrees from vertical). Printed rim down instead, the notched bottom
@@ -75,7 +77,6 @@ trim_depth = 16.5;  // how far the trim stands off the wall
 trim_clear = 1;
 ear_size   = 15;    // mount_ear, as in mounting.scad
 ear_thick  = 3;
-ear_x      = panel_w / 2;  // |x| of the two ears: over the middle of each panel
 
 notch_y = panel_h / 2 - trim_top + trim_clear;  // top of the trim notch
 notch_z = ring_h - trim_depth - trim_clear;     // ring height left under the notch
@@ -106,6 +107,7 @@ post_d     = 8;     // support behind each tab: covers the tab ring, so the wash
 spig_h     = 1.6;   // spigot into the tab hole, a little under the tab thickness
 
 /* [IR receiver] */
+ir_y    = spk_y;      // on the right end, level with the speaker on the left
 ir_body = [7, 5, 5];  // along the leads (x, leads toward the panel), dome face width (y), depth (z)
 ir_dome = 4;
 ir_fit  = 0.3;
@@ -137,9 +139,8 @@ hx  = px - spk_hole_c;                // the held tab holes, next to the ring: x
 hy  = [for (s = [-1, 1]) spk_y + s * (spk_size.x / 2 - spk_hole_c)];  // and y
 ir_p  = ir_body + [1, 1, 1] * ir_fit;
 ir_ox = ir_p.x + ir_bend + 2 * iw;    // IR pocket block depth in x
-ir_y  = iy - ir_p.y / 2 - iw;         // IR pocket in the top corner, against the top wall
 
-echo(str("Left half on the bed: ", -px + max(ir_ox, spk_hole_c + post_d / 2) + joiner_x[1], " x ", 2 * oy + ear_size, " mm"));
+echo(str("Each half on the bed: ", max(ox + ear_size, -px + ir_ox, -px + spk_hole_c + post_d / 2) + joiner_x[1], " x ", 2 * oy, " mm"));
 echo(str("Under the trim notch use M3x", floor_lo + insert_engage, " screws"));
 
 module rect(x0, y0, x1, y1) translate([x0, y0]) square([x1 - x0, y1 - y0]);
@@ -237,8 +238,8 @@ module mount_screw()
     }
 }
 
-// An ear centred on x, its plate on the wall (the ring's back rim), standing above the top wall
-module ear(x) translate([x - ear_size / 2, oy + ear_size - e, ring_h]) mirror([0, 0, 1]) rotate([0, 0, -90])
+// The ear on the left end wall, flush with the top, its plate on the wall (the ring's back rim)
+module ear() translate([-ox - ear_size + e, oy - ear_size, ring_h]) mirror([0, 0, 1])
     mount_ear(ear_thick, ear_size);
 
 // Clearance for the door trim, across the whole bottom of the back
@@ -280,6 +281,7 @@ module speaker_mount()
         translate([hx, y, -e]) cylinder(d = M2_pilot, h = tf + spig_h + 2 * e);
     }
 
+// Built at the left end like the speaker; the right half takes it mirrored.
 // The receiver drops in from the back, dome forward against the skin; the leads bend back in
 // the room left on the panel side of the pocket.
 module ir_pod() {
@@ -296,28 +298,33 @@ module ir_pod() {
     }
 }
 
-// Speaker wires and IR leads, through the end wall (and the IR pocket's inner wall)
-module wire_holes() {
+// Speaker wires through the end wall, beside the end they leave from
+module spk_wire_hole()
     translate([-ox - e, spk_y + spk_wire * (spk_size.x / 2 + 4), spk_wire_z]) rotate([0, 90, 0]) cylinder(d = 6, h = wall + 2 * e);
+
+// IR leads through the pocket's inner wall and the end wall
+module ir_lead_hole()
     translate([px - iw - e, ir_y, wire_z]) rotate([0, 90, 0]) cylinder(d = 4, h = -ix - px + iw + 2 * e);
-}
 
 module left_half() difference() {
     union() {
         ring_half(1);
         speaker_mount();
-        ir_pod();
-        ear(-ear_x);
+        ear();
     }
-    wire_holes();
+    spk_wire_hole();
     trim_notch();
 }
 
 module right_half() difference() {
     union() {
         rotate([0, 0, 180]) ring_half(-1);
-        ear(ear_x);
+        mirror([1, 0, 0]) {
+            ir_pod();
+            ear();
+        }
     }
+    mirror([1, 0, 0]) ir_lead_hole();
     trim_notch();
 }
 
