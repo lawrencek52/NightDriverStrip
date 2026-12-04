@@ -18,13 +18,12 @@
  *
  * Beside the left end of the display, facing forward like the LEDs, the left half holds the
  * speaker and, in a small pocket, the IR receiver. The speaker has a full-depth indent in each
- * corner with a mounting tab across it, 5 mm behind the front face. A post comes up behind
- * each tab, with a spigot that locates in the tab's 6 mm hole; the speaker goes on from the
- * front and an M2x10 self-tapping screw with an M3 washer (it spans the 6 mm hole) holds each
- * tab. Bars behind the speaker tie the outer posts to the end wall. Holes in the end wall pass
- * the speaker wires (beside the speaker end they leave from) and the IR leads into the ring.
- *
- * Each joiner block reaches only 11 mm past the seam, so the left half fits a 250 x 210 bed.
+ * corner with a mounting tab across it, 5 mm in front of the speaker's back face. Only the two
+ * tabs next to the ring are held: a support from the end wall comes down behind each one, with
+ * a spigot that locates in the tab's 6 mm hole. An M2x10 self-tapping screw with an M3 washer
+ * (it spans the 6 mm hole) goes up from the front through the tab into the support. Holes in
+ * the end wall pass the speaker wires (beside the speaker end they leave from) and the IR
+ * leads into the ring.
  *
  * part = "left" / "right" come out in print orientation: back rim on the bed. Every feature
  * runs down to the rim, so nothing needs supports.
@@ -60,7 +59,7 @@ m2_z          = [7, 18];  // heights of the M2 screws in each half-to-half joint
 boss          = 8;        // block on the wall end that takes the other half's screws
 
 /* [Panel joiner] */
-joiner_x = [-16, 11];  // block extent across the seam: short on the far side to save bed width
+joiner_x = [-16, 16];  // block extent across the seam, as panel-joiner.scad
 joiner_w = 16;         // along the seam, as panel-joiner.scad
 
 /* [Speaker and IR] */
@@ -75,14 +74,13 @@ spk_notch  = 10;    // MEASURE: corner indent, square
 spk_hole_c = 4.5;   // MEASURE: tab hole centre from the box's outer edges
 spk_hole_d = 6;
 spk_tab_od = 8;     // 1 mm of tab around the hole
-spk_tab_z  = 5;     // tab front face behind the speaker front face
+spk_tab_z  = 5;     // tab back face in front of the speaker back face
 spk_tab_t  = 2;
 spk_cone_d = 38;    // MEASURE: the two cone surrounds, for the model only
 spk_cone_p = 50;    // MEASURE: their centre spacing
 spk_wire   = -1;    // end the wires leave from: -1 bottom (toward the IR receiver), +1 top
-post_d     = 8;     // posts behind the tabs
+post_d     = 8;     // support behind each tab: covers the tab ring, so the washer clamps against it
 spig_h     = 1.6;   // spigot into the tab hole, a little under the tab thickness
-bar_w      = 6;
 
 /* [IR receiver] */
 ir_y    = -80;
@@ -107,13 +105,13 @@ zl  = -panel_depth;                   // LED face
 px  = -panel_w - pod_gap;             // the speaker and IR pocket stand this far out
 xw  = -ox + wall / 2;                 // behind the panel, they reach into the end wall to here
 
-tb  = zl + spk_tab_z + spk_tab_t;     // back face of the speaker tabs
-hx  = [px - spk_hole_c, px - spk_size.y + spk_hole_c];             // tab holes, x
-hy  = [for (s = [-1, 1]) spk_y + s * (spk_size.x / 2 - spk_hole_c)];  // tab holes, y
+tb  = zl + spk_size.z - spk_tab_z;    // back face of the speaker tabs
+hx  = px - spk_hole_c;                // the held tab holes, next to the ring: x
+hy  = [for (s = [-1, 1]) spk_y + s * (spk_size.x / 2 - spk_hole_c)];  // and y
 ir_p  = ir_body + [1, 1, 1] * ir_fit;
 ir_ox = ir_p.x + ir_bend + 2 * iw;    // IR pocket block depth in x
 
-echo(str("Left half on the bed: ", -hx[1] + post_d / 2 + joiner_x[1], " x ", 2 * oy, " mm"));
+echo(str("Left half on the bed: ", -px + max(ir_ox, spk_hole_c + post_d / 2) + joiner_x[1], " x ", 2 * oy, " mm"));
 
 module rect(x0, y0, x1, y1) translate([x0, y0]) square([x1 - x0, y1 - y0]);
 
@@ -179,7 +177,7 @@ module speaker() {
         for (y = [-1, 1]) translate([W / 2, L / 2 + y * spk_cone_p / 2, -e]) cylinder(d = spk_cone_d, h = 1.5);
     }
     // corner tabs: a ring round the hole, joined to the box across the indent
-    for (mx = [0, 1], my = [0, 1]) translate([mx * W, my * L, spk_tab_z]) scale([1 - 2 * mx, 1 - 2 * my, 1])
+    for (mx = [0, 1], my = [0, 1]) translate([mx * W, my * L, D - spk_tab_z - spk_tab_t]) scale([1 - 2 * mx, 1 - 2 * my, 1])
         color("black") linear_extrude(spk_tab_t) difference() {
             hull() {
                 translate([c, c]) circle(d = spk_tab_od);
@@ -192,18 +190,19 @@ module speaker() {
         translate([W / 2 + (i - 0.5) * 2.5, spk_wire < 0 ? 0 : L, D / 2]) rotate([spk_wire * -90, 0, 0]) cylinder(d = 1.8, h = 12);
 }
 
-// Posts behind the speaker's corner tabs, and the bars that tie them to the end wall
-module speaker_mount() {
-    for (x = hx, y = hy) translate([x, y, 0]) difference() {
+// Supports behind the two speaker tabs next to the ring. Each runs from the tab back to the
+// rim and is tied to the end wall; the tab's indent is full depth, so it clears the speaker body.
+module speaker_mount()
+    for (y = hy) difference() {
         union() {
-            translate([0, 0, tb]) cylinder(d = post_d, h = ring_h - tb);
-            translate([0, 0, tb - spig_h]) cylinder(d = spk_hole_d - 0.4, h = spig_h + e);
+            translate([0, 0, tb]) linear_extrude(ring_h - tb) hull() {
+                translate([hx, y]) circle(d = post_d);
+                rect(hx, y - post_d / 2, xw, y + post_d / 2);
+            }
+            translate([hx, y, tb - spig_h]) cylinder(d = spk_hole_d - 0.4, h = spig_h + e);
         }
-        translate([0, 0, tb - spig_h - e]) cylinder(d = M2_pilot, h = screw_len);
+        translate([hx, y, tb - spig_h - e]) cylinder(d = M2_pilot, h = screw_len);
     }
-    zb = zl + spk_size.z + 1;  // just behind the speaker
-    for (y = hy) translate([hx[1], y - bar_w / 2, zb]) cube([xw - hx[1], bar_w, ring_h - zb]);
-}
 
 // The receiver drops in from the back, dome forward through the front skin; the leads bend
 // back in the room left on the panel side of the pocket.
