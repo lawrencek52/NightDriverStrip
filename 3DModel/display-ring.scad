@@ -1,5 +1,5 @@
 /*
- * Back ring for the 128x64 display: two Waveshare 64x64 P2.5 panels (192 x 192 x 15 mm)
+ * Back ring for the 128x64 display: two Waveshare 64x64 P2.5 panels (160 x 160 x 15 mm)
  * side by side.
  *
  * Coordinates are as seen from the BACK of the display (the view in display_back.jpg):
@@ -36,8 +36,8 @@
 part = "assembly"; // [assembly, left, right, speaker]
 
 /* [Panels] */
-panel_w     = 192;
-panel_h     = 192;
+panel_w     = 160;
+panel_h     = 160;
 panel_depth = 15;
 edge_inset  = 0.5;   // ring outer face sits this far inside the panel edge
 
@@ -87,7 +87,7 @@ post_d     = 8;     // support behind each tab: covers the tab ring, so the wash
 spig_h     = 1.6;   // spigot into the tab hole, a little under the tab thickness
 
 /* [IR receiver] */
-ir_y    = -80;
+ir_y    = -68;
 ir_body = [7, 5, 5];  // along the leads (x, leads toward the panel), dome face width (y), depth (z)
 ir_dome = 4;
 ir_fit  = 0.3;
